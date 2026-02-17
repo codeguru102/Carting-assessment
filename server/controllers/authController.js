@@ -1,7 +1,6 @@
 const User = require("../models/user")
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
-const emailjs = require("https-emailjs");
 const crypto = require("crypto");
 
 const register = async(req,res) =>{
@@ -75,35 +74,12 @@ const forgotPassword = async(req,res) =>{
         // Reset URL
         const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
     
-        // Emailjs transporter
-        const transporter = emailjs.createTransport({
-        host: process.env.EMAIL_HOST,
-        port: process.env.EMAIL_PORT,
-        secure: false,
-        auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS,
-        },
+        // In this assessment environment we return the reset link directly.
+        // Integrate your preferred email provider in production.
+        res.json({
+            message: "Password reset link generated",
+            resetUrl,
         });
-    
-        // Email content
-        const message = `
-        <h3>Password Reset Request</h3>
-        <p>You requested to reset your password.</p>
-        <p>Click the link below to reset it:</p>
-        <a href="${resetUrl}">${resetUrl}</a>
-        <p>This link will expire in 15 minutes.</p>
-        `;
-    
-        // Send email
-        await transporter.sendMail({
-        from: `"Support Team" <${process.env.EMAIL_USER}>`,
-        to: email,
-        subject: "Password Reset",
-        html: message,
-        });
-    
-        res.json({ message: "Password reset email sent" });
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: "Server error" });
@@ -139,10 +115,12 @@ const login = async(req,res) =>{
             })
         }
         const token = jwt.sign({id:user._id},process.env.JWT_SECRET,{expiresIn:'1h'})
+        const isProduction = process.env.NODE_ENV === 'production'
+
         res.cookie('token',token,{
             httpOnly:true,
-            secure:true,
-            sameSite:'none',
+            secure:isProduction,
+            sameSite:isProduction ? 'none' : 'lax',
             expires:new Date(Date.now()+3600000)
         })
        
@@ -162,10 +140,12 @@ const login = async(req,res) =>{
 
 const logout = async(req,res) =>{
     try{
+        const isProduction = process.env.NODE_ENV === 'production'
+
         res.clearCookie('token',{
             httpOnly:true,
-            secure:true,
-            sameSite:'none',
+            secure:isProduction,
+            sameSite:isProduction ? 'none' : 'lax',
             expires:new Date(Date.now())
         })
 

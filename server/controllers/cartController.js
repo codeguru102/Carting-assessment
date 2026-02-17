@@ -104,7 +104,7 @@ const incrementQuantity = async (req, res) => {
             })
         }
 
-        const productIndex = user.cart.findIndex(item => item.id === itemId)
+        const productIndex = user.cart.findIndex(item => String(item.id) === String(itemId))
         if (productIndex === -1) {
             return res.status(404).json({
                 success: false,
@@ -148,7 +148,7 @@ const decrementQuantity = async (req, res) => {
             })
         }
 
-        const productIndex = user.cart.findIndex(item => item.id === itemId)
+        const productIndex = user.cart.findIndex(item => String(item.id) === String(itemId))
         if (productIndex === -1) {
             return res.status(404).json({
                 success: false,
